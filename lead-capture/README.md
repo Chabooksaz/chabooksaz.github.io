@@ -41,6 +41,21 @@
 
 تمام صفحات از یک Worker و یک ربات استفاده می‌کنند. برای صفحه تازه فقط شناسه و نام منبع را تغییر دهید. اگر صفحه روی دامنه دیگری میزبانی می‌شود، همین اسکریپت مشترک را با نشانی کامل GitHub Pages بارگذاری کنید و مبدأ دامنه تازه را نیز به ALLOWED_ORIGINS اضافه کنید.
 
+شناسه‌های تنظیم‌شده برای ۱۰ طرح فعلی:
+
+| طرح | شناسه منبع |
+|---|---|
+| ۰۱ — Editorial | `showcase-01-editorial` |
+| ۰۲ — Neon | `showcase-02-neon` |
+| ۰۳ — Brutalist | `showcase-03-brutalist` |
+| ۰۴ — Atelier | `showcase-04-atelier` |
+| ۰۵ — Bento | `showcase-05-bento` |
+| ۰۶ — Blueprint | `showcase-06-blueprint` |
+| ۰۷ — Playful | `showcase-07-playful` |
+| ۰۸ — Terminal | `showcase-08-terminal` |
+| ۰۹ — Organic | `showcase-09-organic` |
+| ۱۰ — Commerce | `showcase-10-commerce` |
+
 ## استقرار Worker از داشبورد Cloudflare
 
 این کار یک بار انجام می‌شود:

@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   // Set this once after deploying the shared Cloudflare Worker.
-  const ENDPOINT = String(window.CHABOKSAZ_LEAD_ENDPOINT || "").trim();
+  const ENDPOINT = ""; // Set once to https://YOUR-WORKER.workers.dev/api/lead after deployment.
 
   const toEnglishDigits = (value) => String(value || "")
     .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))

@@ -31,7 +31,7 @@
   <button type="submit">ارسال درخواست</button>
   <div id="leadStatus" class="generated" role="status" aria-live="polite"></div>
 </form>
-<script src="/lead-capture/lead-form.js"></script>
+<script src="https://chabooksaz.github.io/lead-capture/lead-form.js"></script>
 ```
 
 برای هر صفحه، `data-lead-source` را یکتا بگذارید. این شناسه به همراه نام صفحه، URL، عنوان صفحه، referrer و پارامترهای UTM به تلگرام می‌رود. نمونه شناسه‌ها:
@@ -39,7 +39,7 @@
 - `showcase-06-blueprint`
 - `campaign-wholesale-winter`
 
-تمام صفحات از یک Worker و یک ربات استفاده می‌کنند. برای صفحه تازه فقط شناسه و نام منبع را تغییر دهید.
+تمام صفحات از یک Worker و یک ربات استفاده می‌کنند. برای صفحه تازه فقط شناسه و نام منبع را تغییر دهید. اگر صفحه روی دامنه دیگری میزبانی می‌شود، همین اسکریپت مشترک را با نشانی کامل GitHub Pages بارگذاری کنید و مبدأ دامنه تازه را نیز به ALLOWED_ORIGINS اضافه کنید.
 
 ## استقرار Worker از داشبورد Cloudflare
 

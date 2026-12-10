@@ -22,7 +22,7 @@ function normalizeDigits(value) {
 }
 
 function text(value, maxLength) {
-  return String(value ?? "").trim().replace(/\u0000/g, "").slice(0, maxLength);
+  return String(value ?? "").trim().replace(/[\u0000-\u001F\u007F]/g, " ").slice(0, maxLength);
 }
 
 function getAllowedOrigins(env) {
@@ -107,7 +107,7 @@ export default {
     const pageTitle = text(data.page_title, 180);
     const referrer = text(data.referrer, 500);
 
-    if (!name || !projectType || !sourceId || !sourceName) {
+    if (!name || !projectType || !sourceId || !sourceName || !/^[a-z0-9][a-z0-9_-]{1,79}$/i.test(sourceId)) {
       return reply({ ok: false, error: "Required fields are missing" }, 400, origin, true);
     }
     if (!/^\+?[0-9]{8,15}$/.test(phone) || phoneDigits.length < 8 || phoneDigits.length > 15) {

@@ -2,13 +2,13 @@
 
 این پوشه راهکار مشترک دریافت فرم برای همه لندینگ‌پیج‌های چابک‌ساز است.
 
-- \`lead-form.js\`: اسکریپت مشترک فرم؛ در همه صفحات قابل استفاده است.
-- \`worker/src/index.js\`: کد Cloudflare Worker که درخواست را دریافت و به تلگرام ارسال می‌کند.
-- \`worker/wrangler.toml\`: تنظیمات Worker برای استقرار با Wrangler.
+- `lead-form.js`: اسکریپت مشترک فرم؛ در همه صفحات قابل استفاده است.
+- `worker/src/index.js`: کد Cloudflare Worker که درخواست را دریافت و به تلگرام ارسال می‌کند.
+- `worker/wrangler.toml`: تنظیمات Worker برای استقرار با Wrangler.
 
 ## معماری
 
-مرورگر مشتری ← \`lead-form.js\` ← Cloudflare Worker ← Telegram Bot
+مرورگر مشتری ← `lead-form.js` ← Cloudflare Worker ← Telegram Bot
 
 هیچ توکن یا رمز محرمانه‌ای وارد HTML یا JavaScript مرورگر نمی‌شود. اطلاعات در دیتابیس ذخیره نمی‌شود؛ مقصد فعلی فقط گفت‌وگوی تلگرام است.
 
@@ -16,7 +16,7 @@
 
 در فرم HTML این ویژگی‌ها را قرار دهید:
 
-\`\`\`html
+```html
 <form
   data-lead-form
   data-lead-source="campaign-summer-2027"
@@ -32,12 +32,12 @@
   <div id="leadStatus" class="generated" role="status" aria-live="polite"></div>
 </form>
 <script src="/lead-capture/lead-form.js"></script>
-\`\`\`
+```
 
-برای هر صفحه، \`data-lead-source\` را یکتا بگذارید. این شناسه به همراه نام صفحه، URL، عنوان صفحه، referrer و پارامترهای UTM به تلگرام می‌رود. نمونه شناسه‌ها:
-- \`showcase-01-editorial\`
-- \`showcase-06-blueprint\`
-- \`campaign-wholesale-winter\`
+برای هر صفحه، `data-lead-source` را یکتا بگذارید. این شناسه به همراه نام صفحه، URL، عنوان صفحه، referrer و پارامترهای UTM به تلگرام می‌رود. نمونه شناسه‌ها:
+- `showcase-01-editorial`
+- `showcase-06-blueprint`
+- `campaign-wholesale-winter`
 
 تمام صفحات از یک Worker و یک ربات استفاده می‌کنند. برای صفحه تازه فقط شناسه و نام منبع را تغییر دهید.
 
@@ -46,36 +46,36 @@
 این کار یک بار انجام می‌شود:
 
 1. در Cloudflare وارد **Workers & Pages** شوید و یک Worker جدید بسازید.
-2. نام آن را \`chaboksaz-lead-capture\` بگذارید.
-3. از بخش **Edit code** محتوای فایل \`worker/src/index.js\` را جایگزین کد پیش‌فرض کنید و Deploy بزنید.
+2. نام آن را `chaboksaz-lead-capture` بگذارید.
+3. از بخش **Edit code** محتوای فایل `worker/src/index.js` را جایگزین کد پیش‌فرض کنید و Deploy بزنید.
 4. در **Settings → Variables and Secrets** این متغیرها را تنظیم کنید:
-   - متغیر متنی \`ALLOWED_ORIGINS\`: مبدأهای دقیق سایت، با کاما جداشده. مبدأ اولیه این پروژه \`https://chabooksaz.github.io\` است. فقط دامنه‌هایی را اضافه کنید که واقعاً لندینگ‌پیج روی آن‌ها میزبانی می‌شود.
-   - Secret با نام \`TELEGRAM_BOT_TOKEN\`: توکن ربات.
-   - Secret با نام \`TELEGRAM_CHAT_ID\`: شناسه گفت‌وگوی شخصی یا گروهی مقصد.
-5. پس از Deploy، نشانی Worker شبیه \`https://chaboksaz-lead-capture.<account-subdomain>.workers.dev\` خواهد بود.
+   - متغیر متنی `ALLOWED_ORIGINS`: مبدأهای دقیق سایت، با کاما جداشده. مبدأ اولیه این پروژه `https://chabooksaz.github.io` است. فقط دامنه‌هایی را اضافه کنید که واقعاً لندینگ‌پیج روی آن‌ها میزبانی می‌شود.
+   - Secret با نام `TELEGRAM_BOT_TOKEN`: توکن ربات.
+   - Secret با نام `TELEGRAM_CHAT_ID`: شناسه گفت‌وگوی شخصی یا گروهی مقصد.
+5. پس از Deploy، نشانی Worker شبیه `https://chaboksaz-lead-capture.<account-subdomain>.workers.dev` خواهد بود.
 
 ## ساخت ربات و پیدا کردن Chat ID
 
-1. در تلگرام به \`@BotFather\` پیام دهید و با دستور \`/newbot\` ربات بسازید.
-2. ربات را باز کنید و دکمه Start را بزنید یا دستور \`/start\` بفرستید.
+1. در تلگرام به `@BotFather` پیام دهید و با دستور `/newbot` ربات بسازید.
+2. ربات را باز کنید و دکمه Start را بزنید یا دستور `/start` بفرستید.
 3. برای به‌دست‌آوردن شناسه مقصد، پس از شروع گفت‌وگو این نشانی را در مرورگر باز کنید (به‌جای TOKEN توکن خودتان را قرار دهید):
-   \`https://api.telegram.org/botTOKEN/getUpdates\`
-4. مقدار \`message.chat.id\` را پیدا کنید. اگر ربات را به گروه اضافه کرده‌اید، در همان گروه یک پیام بفرستید و شناسه چت گروه را بردارید.
+   `https://api.telegram.org/botTOKEN/getUpdates`
+4. مقدار `message.chat.id` را پیدا کنید. اگر ربات را به گروه اضافه کرده‌اید، در همان گروه یک پیام بفرستید و شناسه چت گروه را بردارید.
 5. توکن را فقط در Cloudflare به‌صورت Secret وارد کنید؛ آن را در مخزن، پیام عمومی، یا کد صفحه قرار ندهید.
 
 ## اتصال Worker به فرم‌ها
 
-در فایل مشترک \`lead-form.js\` مقدار \`ENDPOINT\` در ابتدای فایل را با نشانی واقعی Worker جایگزین کنید:
+در فایل مشترک `lead-form.js` مقدار `ENDPOINT` در ابتدای فایل را با نشانی واقعی Worker جایگزین کنید:
 
-\`\`\`js
+```js
 const ENDPOINT = "https://chaboksaz-lead-capture.<account-subdomain>.workers.dev/api/lead";
-\`\`\`
+```
 
-پس از ثبت این یک تغییر، تمام فرم‌هایی که \`lead-form.js\` را بارگذاری می‌کنند فعال می‌شوند.
+پس از ثبت این یک تغییر، تمام فرم‌هایی که `lead-form.js` را بارگذاری می‌کنند فعال می‌شوند.
 
 ## تست
 
-1. در مرورگر نشانی \`https://WORKER-URL/health\` را باز کنید؛ باید \`{"ok":true,...}\` برگردد.
+1. در مرورگر نشانی `https://WORKER-URL/health` را باز کنید؛ باید `{"ok":true,...}` برگردد.
 2. یکی از لندینگ‌پیج‌ها را باز کنید و یک شماره آزمایشی ثبت کنید.
 3. پیام تلگرام باید شناسه و نام صفحه، نشانی صفحه و اطلاعات فرم را نشان دهد.
 4. فرم فقط پس از پاسخ موفق تلگرام پیام موفقیت نشان می‌دهد.

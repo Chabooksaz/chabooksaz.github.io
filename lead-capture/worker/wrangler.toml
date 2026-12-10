@@ -1,0 +1,11 @@
+name = "chaboksaz-lead-capture"
+main = "src/index.js"
+compatibility_date = "2026-12-10"
+workers_dev = true
+
+[vars]
+# Exact website origins, separated by commas. Do not add paths or trailing slashes.
+ALLOWED_ORIGINS = "https://chabooksaz.github.io,https://chabooksaz.ir,https://www.chabooksaz.ir"
+
+[secrets]
+required = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]

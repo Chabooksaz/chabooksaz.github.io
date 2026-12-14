@@ -4,13 +4,9 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.net.http.SslError;
-import android.os.Build;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -22,8 +18,6 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -32,13 +26,11 @@ public class MainActivity extends Activity {
     private static final String DEMO_HOST = "pakhsh-demo.chabooksaz.ir";
 
     private WebView webView;
-    private ProgressBar progressBar;
     private TextView errorView;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         getWindow().setStatusBarColor(Color.rgb(8, 70, 65));
         getWindow().setNavigationBarColor(Color.BLACK);
 
@@ -47,64 +39,22 @@ public class MainActivity extends Activity {
         webView.loadUrl(DEMO_URL);
     }
 
+    // The WebView now occupies the complete app content area: no app header or toolbar.
     private void buildScreen() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.WHITE);
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        header.setPadding(dp(16), dp(10), dp(12), dp(10));
-        header.setBackgroundColor(Color.rgb(11, 91, 84));
-
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        titles.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-
-        TextView title = new TextView(this);
-        title.setText("دموی پخش چابک‌ساز");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(17);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText("سامانه سفارش‌گیری عمده");
-        subtitle.setTextColor(Color.rgb(218, 239, 235));
-        subtitle.setTextSize(12);
-
-        titles.addView(title);
-        titles.addView(subtitle);
-
-        TextView reload = new TextView(this);
-        reload.setText("⟳");
-        reload.setTextSize(27);
-        reload.setTextColor(Color.WHITE);
-        reload.setGravity(Gravity.CENTER);
-        reload.setContentDescription("بارگذاری دوباره");
-        reload.setOnClickListener(v -> webView.reload());
-
-        header.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        header.addView(reload, new LinearLayout.LayoutParams(dp(44), dp(44)));
-
-        progressBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        progressBar.setMax(100);
-        progressBar.setProgressTintList(android.content.res.ColorStateList.valueOf(Color.rgb(244, 185, 66)));
-        progressBar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.rgb(244, 185, 66)));
-        progressBar.setVisibility(View.GONE);
-
-        FrameLayout webFrame = new FrameLayout(this);
         webView = new WebView(this);
         webView.setBackgroundColor(Color.WHITE);
-        webFrame.addView(webView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(webView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
 
         errorView = new TextView(this);
-        errorView.setText("اتصال به دمو برقرار نشد.\nبرای تلاش دوباره لمس کنید.");
+        errorView.setText("اتصال به دمو برقرار نشد.\\nبرای تلاش دوباره لمس کنید.");
         errorView.setTextColor(Color.rgb(50, 60, 60));
         errorView.setTextSize(16);
-        errorView.setGravity(Gravity.CENTER);
+        errorView.setGravity(android.view.Gravity.CENTER);
         errorView.setPadding(dp(28), dp(28), dp(28), dp(28));
         errorView.setVisibility(View.GONE);
         errorView.setOnClickListener(v -> {
@@ -112,14 +62,9 @@ public class MainActivity extends Activity {
             webView.setVisibility(View.VISIBLE);
             webView.loadUrl(DEMO_URL);
         });
-        webFrame.addView(errorView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        root.addView(header);
-        root.addView(progressBar, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(3)));
-        root.addView(webFrame, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        root.addView(errorView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
 
         setContentView(root);
     }
@@ -146,13 +91,7 @@ public class MainActivity extends Activity {
         cookieManager.setAcceptThirdPartyCookies(webView, false);
 
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onProgressChanged(WebView view, int newProgress) {
-                progressBar.setProgress(newProgress);
-                progressBar.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
-            }
-        });
+        webView.setWebChromeClient(new WebChromeClient());
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -170,12 +109,6 @@ public class MainActivity extends Activity {
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
                 errorView.setVisibility(View.GONE);
                 webView.setVisibility(View.VISIBLE);
-                progressBar.setVisibility(View.VISIBLE);
-            }
-
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                progressBar.setVisibility(View.GONE);
             }
 
             @Override
@@ -203,8 +136,7 @@ public class MainActivity extends Activity {
         }
 
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-            startActivity(intent);
+            startActivity(new Intent(Intent.ACTION_VIEW, uri));
         } catch (ActivityNotFoundException ex) {
             Toast.makeText(this, "برنامه‌ای برای بازکردن این پیوند پیدا نشد.", Toast.LENGTH_SHORT).show();
         }
@@ -220,7 +152,6 @@ public class MainActivity extends Activity {
     }
 
     private void showConnectionError() {
-        progressBar.setVisibility(View.GONE);
         webView.setVisibility(View.GONE);
         errorView.setVisibility(View.VISIBLE);
     }

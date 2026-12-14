@@ -1,0 +1,58 @@
+name: Build Pakhsh Demo APK
+
+on:
+  push:
+    paths:
+      - "android-pakhsh-demo/**"
+      - ".github/workflows/build-pakhsh-demo-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pakhsh-demo-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Android demo APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        run: gradle --no-daemon --stacktrace -p android-pakhsh-demo assembleDebug
+
+      - name: Create checksum
+        run: |
+          cd android-pakhsh-demo/app/build/outputs/apk/debug
+          sha256sum app-debug.apk > app-debug.apk.sha256
+
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: chaboksaz-pakhsh-demo-apk
+          path: |
+            android-pakhsh-demo/app/build/outputs/apk/debug/app-debug.apk
+            android-pakhsh-demo/app/build/outputs/apk/debug/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 30

@@ -52,6 +52,7 @@ jobs:
           mkdir -p dist
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -v 4 "$APK" dist/chaboksaz-pakhsh-demo-1.1.0-unsigned-aligned.apk
           sha256sum dist/chaboksaz-pakhsh-demo-1.1.0-unsigned-aligned.apk > dist/chaboksaz-pakhsh-demo-1.1.0-unsigned-aligned.apk.sha256
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" dist/apksigner.jar
           file dist/chaboksaz-pakhsh-demo-1.1.0-unsigned-aligned.apk
 
       - name: Upload unsigned release for secure local signing
@@ -61,5 +62,6 @@ jobs:
           path: |
             dist/chaboksaz-pakhsh-demo-1.1.0-unsigned-aligned.apk
             dist/chaboksaz-pakhsh-demo-1.1.0-unsigned-aligned.apk.sha256
+            dist/apksigner.jar
           if-no-files-found: error
           retention-days: 7

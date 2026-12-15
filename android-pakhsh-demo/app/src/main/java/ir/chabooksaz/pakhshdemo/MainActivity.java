@@ -166,6 +166,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 handler.removeCallbacks(loadTimeout);
+                if (!hasFailure && !sslFailure) markPageLoaded();
             }
 
             @Override
@@ -190,7 +191,7 @@ public class MainActivity extends Activity {
                 sslFailure = true;
                 hasFailure = true;
                 loading = false;
-                this@MainActivityHandlerRemoveTimeout();
+                clearPendingCallbacks();
                 showConnectionError("گواهی امنیتی سایت معتبر نیست. برای حفظ امنیت، اتصال مسدود شد. "
                         + "تا رفع مشکل گواهی، برنامه نمی‌تواند سایت را باز کند.");
             }
@@ -370,7 +371,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void this@MainActivityHandlerRemoveTimeout() {
+    private void clearPendingCallbacks() {
         handler.removeCallbacks(loadTimeout);
         handler.removeCallbacks(retryRunnable);
         retryScheduled = false;

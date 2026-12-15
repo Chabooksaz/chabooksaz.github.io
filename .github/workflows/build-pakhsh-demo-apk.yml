@@ -1,4 +1,4 @@
-name: Build Pakhsh Demo APK
+name: Build Pakhsh Demo Release APK
 
 on:
   push:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Android demo APK
+    name: Build Android customer release
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
@@ -41,20 +41,25 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build debug APK
-        run: gradle --no-daemon --stacktrace -p android-pakhsh-demo assembleDebug
+      - name: Build release APK
+        run: gradle --no-daemon --stacktrace -p android-pakhsh-demo assembleRelease
 
-      - name: Create checksum
+      - name: Align and verify release package
         run: |
-          cd android-pakhsh-demo/app/build/outputs/apk/debug
-          sha256sum app-debug.apk > app-debug.apk.sha256
+          set -euo pipefail
+          APK="android-pakhsh-demo/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$APK"
+          mkdir -p dist
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -v 4 "$APK" dist/chaboksaz-pakhsh-demo-1.1.0-unsigned-aligned.apk
+          sha256sum dist/chaboksaz-pakhsh-demo-1.1.0-unsigned-aligned.apk > dist/chaboksaz-pakhsh-demo-1.1.0-unsigned-aligned.apk.sha256
+          file dist/chaboksaz-pakhsh-demo-1.1.0-unsigned-aligned.apk
 
-      - name: Upload installable APK
+      - name: Upload unsigned release for secure local signing
         uses: actions/upload-artifact@v4
         with:
-          name: chaboksaz-pakhsh-demo-apk
+          name: chaboksaz-pakhsh-demo-release-unsigned
           path: |
-            android-pakhsh-demo/app/build/outputs/apk/debug/app-debug.apk
-            android-pakhsh-demo/app/build/outputs/apk/debug/app-debug.apk.sha256
+            dist/chaboksaz-pakhsh-demo-1.1.0-unsigned-aligned.apk
+            dist/chaboksaz-pakhsh-demo-1.1.0-unsigned-aligned.apk.sha256
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 7

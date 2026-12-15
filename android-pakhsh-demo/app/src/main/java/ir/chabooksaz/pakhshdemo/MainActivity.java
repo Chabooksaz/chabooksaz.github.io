@@ -192,8 +192,7 @@ public class MainActivity extends Activity {
                 hasFailure = true;
                 loading = false;
                 clearPendingCallbacks();
-                showConnectionError("گواهی امنیتی سایت معتبر نیست. برای حفظ امنیت، اتصال مسدود شد. "
-                        + "تا رفع مشکل گواهی، برنامه نمی‌تواند سایت را باز کند.");
+                showSecurityError();
             }
         });
     }
@@ -258,6 +257,7 @@ public class MainActivity extends Activity {
         retryScheduled = false;
         handler.removeCallbacks(loadTimeout);
         handler.removeCallbacks(retryRunnable);
+        errorView.setOnClickListener(v -> retryImmediately());
         errorView.setVisibility(View.GONE);
         webView.setVisibility(View.VISIBLE);
     }
@@ -276,6 +276,16 @@ public class MainActivity extends Activity {
         if (errorView == null) return;
         errorView.setText(reason + "\n\nتلاش مجدد به‌صورت خودکار انجام می‌شود.\n"
                 + "برای تلاش فوری، اینجا را لمس کنید.");
+        errorView.setOnClickListener(v -> retryImmediately());
+        errorView.setVisibility(View.VISIBLE);
+        if (webView != null) webView.setVisibility(View.VISIBLE);
+    }
+
+    private void showSecurityError() {
+        if (errorView == null) return;
+        errorView.setText("گواهی امنیتی سایت معتبر نیست. اتصال برای حفظ امنیت مسدود شد.\n\n"
+                + "تا زمان اصلاح گواهی HTTPS سایت، برنامه آن را باز نمی‌کند.");
+        errorView.setOnClickListener(null);
         errorView.setVisibility(View.VISIBLE);
         if (webView != null) webView.setVisibility(View.VISIBLE);
     }

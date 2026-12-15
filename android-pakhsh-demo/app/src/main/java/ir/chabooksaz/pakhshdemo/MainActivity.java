@@ -47,7 +47,6 @@ public class MainActivity extends Activity {
     private BroadcastReceiver connectivityReceiver;
 
     private String targetUrl = DEMO_URL;
-    private boolean hasLoadedSuccessfully = false;
     private boolean hasFailure = false;
     private boolean loading = false;
     private boolean retryScheduled = false;
@@ -250,7 +249,6 @@ public class MainActivity extends Activity {
 
     private void markPageLoaded() {
         loading = false;
-        hasLoadedSuccessfully = true;
         hasFailure = false;
         sslFailure = false;
         retryAttempt = 0;
@@ -314,8 +312,7 @@ public class MainActivity extends Activity {
         if (network == null) return false;
         NetworkCapabilities capabilities = connectivityManager.getNetworkCapabilities(network);
         return capabilities != null
-                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
     }
 
     @Override

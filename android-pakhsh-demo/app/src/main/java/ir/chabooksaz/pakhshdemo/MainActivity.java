@@ -2,11 +2,21 @@ package ir.chabooksaz.pakhshdemo;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Color;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.net.http.SslError;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
@@ -24,9 +34,44 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     private static final String DEMO_URL = "https://pakhsh-demo.chabooksaz.ir/";
     private static final String DEMO_HOST = "pakhsh-demo.chabooksaz.ir";
+    private static final long LOAD_TIMEOUT_MS = 45_000L;
+    private static final long[] RETRY_DELAYS_MS = {
+            3_000L, 5_000L, 10_000L, 20_000L, 30_000L
+    };
 
+    private final Handler handler = new Handler(Looper.getMainLooper());
     private WebView webView;
     private TextView errorView;
+    private ConnectivityManager connectivityManager;
+    private ConnectivityManager.NetworkCallback networkCallback;
+    private BroadcastReceiver connectivityReceiver;
+
+    private String targetUrl = DEMO_URL;
+    private boolean hasLoadedSuccessfully = false;
+    private boolean hasFailure = false;
+    private boolean loading = false;
+    private boolean retryScheduled = false;
+    private boolean sslFailure = false;
+    private boolean destroyed = false;
+    private int retryAttempt = 0;
+
+    private final Runnable loadTimeout = () -> {
+        if (loading && !destroyed) {
+            handleMainFrameFailure("زمان بارگذاری تمام شد.");
+        }
+    };
+
+    private final Runnable retryRunnable = () -> {
+        retryScheduled = false;
+        if (destroyed || sslFailure || !hasFailure) return;
+
+        if (isInternetAvailable()) {
+            loadTargetUrl();
+        } else {
+            showConnectionError("اتصال اینترنت برقرار نیست.");
+            scheduleRetry();
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,12 +79,12 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(8, 70, 65));
         getWindow().setNavigationBarColor(Color.BLACK);
 
+        connectivityManager = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
         buildScreen();
         configureWebView();
-        webView.loadUrl(DEMO_URL);
+        loadTargetUrl();
     }
 
-    // The WebView now occupies the complete app content area: no app header or toolbar.
     private void buildScreen() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.WHITE);
@@ -51,17 +96,13 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT));
 
         errorView = new TextView(this);
-        errorView.setText("اتصال به دمو برقرار نشد.\\nبرای تلاش دوباره لمس کنید.");
-        errorView.setTextColor(Color.rgb(50, 60, 60));
+        errorView.setTextColor(Color.rgb(42, 55, 55));
         errorView.setTextSize(16);
-        errorView.setGravity(android.view.Gravity.CENTER);
-        errorView.setPadding(dp(28), dp(28), dp(28), dp(28));
+        errorView.setGravity(Gravity.CENTER);
+        errorView.setPadding(dp(30), dp(30), dp(30), dp(30));
+        errorView.setBackgroundColor(Color.WHITE);
         errorView.setVisibility(View.GONE);
-        errorView.setOnClickListener(v -> {
-            errorView.setVisibility(View.GONE);
-            webView.setVisibility(View.VISIBLE);
-            webView.loadUrl(DEMO_URL);
-        });
+        errorView.setOnClickListener(v -> retryImmediately());
         root.addView(errorView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -85,6 +126,9 @@ public class MainActivity extends Activity {
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            settings.setSafeBrowsingEnabled(true);
+        }
 
         CookieManager cookieManager = CookieManager.getInstance();
         cookieManager.setAcceptCookie(true);
@@ -92,7 +136,6 @@ public class MainActivity extends Activity {
 
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         webView.setWebChromeClient(new WebChromeClient());
-
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
@@ -107,29 +150,63 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                if (isInternalUrl(Uri.parse(url))) targetUrl = url;
+                loading = true;
                 errorView.setVisibility(View.GONE);
                 webView.setVisibility(View.VISIBLE);
+                handler.removeCallbacks(loadTimeout);
+                handler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
+            }
+
+            @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                markPageLoaded();
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                handler.removeCallbacks(loadTimeout);
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) showConnectionError();
+                if (request.isForMainFrame()) {
+                    handleMainFrameFailure(error == null ? "خطای شبکه" : error.getDescription().toString());
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                            android.webkit.WebResourceResponse response) {
+                if (request.isForMainFrame() && response != null && response.getStatusCode() >= 500) {
+                    handleMainFrameFailure("سرور موقتاً پاسخ‌گو نیست (HTTP "
+                            + response.getStatusCode() + ").");
+                }
             }
 
             @Override
             public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
                 handler.cancel();
-                showConnectionError();
+                sslFailure = true;
+                hasFailure = true;
+                loading = false;
+                this@MainActivityHandlerRemoveTimeout();
+                showConnectionError("گواهی امنیتی سایت معتبر نیست. برای حفظ امنیت، اتصال مسدود شد. "
+                        + "تا رفع مشکل گواهی، برنامه نمی‌تواند سایت را باز کند.");
             }
         });
     }
 
-    private boolean routeMainFrameUrl(Uri uri) {
-        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
-        if ("https".equals(scheme) && DEMO_HOST.equalsIgnoreCase(uri.getHost())) {
-            return false;
-        }
+    // Only the exact HTTPS demo host is opened inside the app.
+    private boolean isInternalUrl(Uri uri) {
+        return "https".equalsIgnoreCase(uri.getScheme())
+                && DEMO_HOST.equalsIgnoreCase(uri.getHost());
+    }
 
+    private boolean routeMainFrameUrl(Uri uri) {
+        if (isInternalUrl(uri)) return false;
+
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
         if ("http".equals(scheme) || "https".equals(scheme)) {
             openExternal(uri);
             return true;
@@ -151,13 +228,162 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void showConnectionError() {
-        webView.setVisibility(View.GONE);
+    private void loadTargetUrl() {
+        if (destroyed || webView == null || sslFailure) return;
+
+        if (!isInternetAvailable()) {
+            hasFailure = true;
+            loading = false;
+            showConnectionError("اتصال اینترنت برقرار نیست. برنامه پس از وصل‌شدن اینترنت دوباره تلاش می‌کند.");
+            scheduleRetry();
+            return;
+        }
+
+        hasFailure = false;
+        loading = true;
+        errorView.setVisibility(View.GONE);
+        webView.setVisibility(View.VISIBLE);
+        handler.removeCallbacks(loadTimeout);
+        handler.postDelayed(loadTimeout, LOAD_TIMEOUT_MS);
+        webView.loadUrl(targetUrl);
+    }
+
+    private void markPageLoaded() {
+        loading = false;
+        hasLoadedSuccessfully = true;
+        hasFailure = false;
+        sslFailure = false;
+        retryAttempt = 0;
+        retryScheduled = false;
+        handler.removeCallbacks(loadTimeout);
+        handler.removeCallbacks(retryRunnable);
+        errorView.setVisibility(View.GONE);
+        webView.setVisibility(View.VISIBLE);
+    }
+
+    private void handleMainFrameFailure(String reason) {
+        if (destroyed || sslFailure) return;
+        loading = false;
+        hasFailure = true;
+        handler.removeCallbacks(loadTimeout);
+        if (webView != null) webView.stopLoading();
+        showConnectionError(reason);
+        scheduleRetry();
+    }
+
+    private void showConnectionError(String reason) {
+        if (errorView == null) return;
+        errorView.setText(reason + "\n\nتلاش مجدد به‌صورت خودکار انجام می‌شود.\n"
+                + "برای تلاش فوری، اینجا را لمس کنید.");
         errorView.setVisibility(View.VISIBLE);
+        if (webView != null) webView.setVisibility(View.VISIBLE);
+    }
+
+    private void scheduleRetry() {
+        if (destroyed || sslFailure || retryScheduled || !hasFailure) return;
+        int index = Math.min(retryAttempt, RETRY_DELAYS_MS.length - 1);
+        long delay = RETRY_DELAYS_MS[index];
+        retryAttempt++;
+        retryScheduled = true;
+        handler.removeCallbacks(retryRunnable);
+        handler.postDelayed(retryRunnable, delay);
+    }
+
+    private void retryImmediately() {
+        if (destroyed || sslFailure) return;
+        handler.removeCallbacks(retryRunnable);
+        retryScheduled = false;
+        retryAttempt = 0;
+        loadTargetUrl();
+    }
+
+    private boolean isInternetAvailable() {
+        if (connectivityManager == null) return false;
+        Network network = connectivityManager.getActiveNetwork();
+        if (network == null) return false;
+        NetworkCapabilities capabilities = connectivityManager.getNetworkCapabilities(network);
+        return capabilities != null
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        registerConnectivityListener();
+    }
+
+    @Override
+    protected void onStop() {
+        unregisterConnectivityListener();
+        super.onStop();
+    }
+
+    private void registerConnectivityListener() {
+        if (connectivityManager == null) return;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            if (networkCallback != null) return;
+            networkCallback = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network network) {
+                    runOnUiThread(() -> {
+                        if (hasFailure && !sslFailure) retryImmediately();
+                    });
+                }
+            };
+            try {
+                connectivityManager.registerDefaultNetworkCallback(networkCallback);
+            } catch (RuntimeException ignored) {
+                networkCallback = null;
+            }
+        } else {
+            if (connectivityReceiver != null) return;
+            connectivityReceiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    if (hasFailure && !sslFailure && isInternetAvailable()) retryImmediately();
+                }
+            };
+            IntentFilter filter = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
+            registerReceiver(connectivityReceiver, filter);
+        }
+    }
+
+    private void unregisterConnectivityListener() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            if (networkCallback != null && connectivityManager != null) {
+                try {
+                    connectivityManager.unregisterNetworkCallback(networkCallback);
+                } catch (RuntimeException ignored) {
+                    // Already unregistered by the system.
+                }
+                networkCallback = null;
+            }
+        } else if (connectivityReceiver != null) {
+            try {
+                unregisterReceiver(connectivityReceiver);
+            } catch (IllegalArgumentException ignored) {
+                // Already unregistered.
+            }
+            connectivityReceiver = null;
+        }
+    }
+
+    private void this@MainActivityHandlerRemoveTimeout() {
+        handler.removeCallbacks(loadTimeout);
+        handler.removeCallbacks(retryRunnable);
+        retryScheduled = false;
     }
 
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (hasFailure && !sslFailure && isInternetAvailable()) retryImmediately();
     }
 
     @Override
@@ -171,6 +397,9 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        destroyed = true;
+        handler.removeCallbacksAndMessages(null);
+        unregisterConnectivityListener();
         if (webView != null) {
             webView.stopLoading();
             webView.setWebChromeClient(null);

@@ -1,8 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-labelledby="title desc">
   <title id="title">نشان چابک‌ساز</title>
-  <desc id="desc">نشان هندسی حرکت رو به جلو و اتصال مسیرها</desc>
-  <rect width="96" height="96" rx="26" fill="#103b2d"/>
-  <path d="M18 32h53L54 49H39L27 61h35L42 82H14l15-15H15l17-17h14l12-12H18z" fill="#d8f17d"/>
-  <path d="M63 56h17L63 73H46l10-10H46l7-7z" fill="#fffefa" opacity=".96"/>
-  <circle cx="77" cy="21" r="4" fill="#d8f17d"/>
+  <desc id="desc">ابر دیجیتال با پیکان رو به بالا، نماد رشد و پیشرفت</desc>
+  <defs>
+    <linearGradient id="arrow" x1="30" y1="78" x2="78" y2="25" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#00a878"/>
+      <stop offset="1" stop-color="#8bdd22"/>
+    </linearGradient>
+  </defs>
+  <path d="M37 78H23C12 78 5 70 5 59c0-11 8-20 19-21 4-15 17-25 32-25 17 0 29 11 32 27 9 2 15 9 15 18 0 11-8 20-20 20h-8"
+        fill="none" stroke="#073c37" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36 80 68 48 55 48 55 35 82 35 82 62 69 62 69 56 45 80Z" fill="url(#arrow)" stroke="url(#arrow)" stroke-width="2" stroke-linejoin="round"/>
 </svg>

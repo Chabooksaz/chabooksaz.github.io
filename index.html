@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" type="image/svg+xml" href="/assets/chaboksaz-symbol.svg">
+<link rel="icon" type="image/svg+xml" href="/assets/chabooksaz-symbol.svg">
 <meta name="theme-color" content="#10251e">
 <title>چابک‌ساز | مشکل کسب‌وکارتان را به راه‌حل تبدیل می‌کنیم</title>
 <meta name="description" content="سفارش‌گیری، فروش آنلاین، مدیریت کارها و حذف فرایندهای تکراری؛ راه‌حل دیجیتال متناسب با کسب‌وکار شما.">
@@ -37,7 +37,7 @@ footer{background:#10251e;color:#dce7df;padding:28px 0}.footer-inner{display:fle
 </head>
 <body>
 <header class="topbar"><div class="wrap nav">
-<a class="brand" href="#top" aria-label="چابک‌ساز"><img class="brand-logo" src="/assets/chaboksaz-symbol.svg" alt=""><span class="brand-name">چابک‌ساز<small class="brand-sub">راه‌حل دیجیتال برای کسب‌وکار</small></span></a>
+<a class="brand" href="#top" aria-label="چابک‌ساز"><img class="brand-logo" src="/assets/chabooksaz-symbol.svg" alt=""><span class="brand-name">چابک‌ساز<small class="brand-sub">راه‌حل دیجیتال برای کسب‌وکار</small></span></a>
 <nav class="navlinks" id="navlinks"><a href="#problems">مشکلاتی که حل می‌کنیم</a><a href="#solutions">راه‌حل‌ها</a><a href="#demo">نمونه واقعی</a><a href="#process">روش کار</a></nav>
 <a class="nav-cta" href="#contact">درخواست تماس <span>←</span></a>
 <button class="menu" id="menu-toggle" aria-label="باز کردن منو" aria-expanded="false">☰</button>
@@ -113,7 +113,7 @@ footer{background:#10251e;color:#dce7df;padding:28px 0}.footer-inner{display:fle
 <button class="submit" id="submit-btn" type="submit">ثبت شماره و درخواست تماس ←</button><div class="result" id="form-result" role="status" aria-live="polite"></div>
 </form></div></section>
 </main>
-<footer><div class="wrap footer-inner"><div class="footer-brand-row"><img class="footer-logo" src="/assets/chaboksaz-symbol.svg" alt=""><div><div class="footer-brand">چابک‌ساز</div><div class="footer-copy">شما مشکل را بگویید؛ ما راه‌حلش را می‌سازیم.</div></div></div><nav class="footer-links"><a href="#top">بازگشت به بالا</a><a href="https://pakhsh-demo.chabooksaz.ir/" target="_blank" rel="noopener">دموی سفارش‌گیری</a><a href="https://github.com/Chabooksaz/chabooksaz.github.io" target="_blank" rel="noopener">مخزن پروژه</a></nav></div></footer>
+<footer><div class="wrap footer-inner"><div class="footer-brand-row"><img class="footer-logo" src="/assets/chabooksaz-symbol.svg" alt=""><div><div class="footer-brand">چابک‌ساز</div><div class="footer-copy">شما مشکل را بگویید؛ ما راه‌حلش را می‌سازیم.</div></div></div><nav class="footer-links"><a href="#top">بازگشت به بالا</a><a href="https://pakhsh-demo.chabooksaz.ir/" target="_blank" rel="noopener">دموی سفارش‌گیری</a><a href="https://github.com/Chabooksaz/chabooksaz.github.io" target="_blank" rel="noopener">مخزن پروژه</a></nav></div></footer>
 <script>
 (()=> {
  const menu=document.getElementById('menu-toggle'),nav=document.getElementById('navlinks');
@@ -128,11 +128,11 @@ footer{background:#10251e;color:#dce7df;padding:28px 0}.footer-inner{display:fle
  const form=document.getElementById('lead-form'),button=document.getElementById('submit-btn'),result=document.getElementById('form-result');
  const normalizePhone=value=>{
   const western=value.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-  let phone=western.replace(/[\\s().-]/g,'');
+  let phone=western.replace(/[\s().-]/g,'');
   if(phone.startsWith('00'))phone='+'+phone.slice(2);
-  else if(/^0?9\\d{9}$/.test(phone))phone='+98'+phone.replace(/^0/,'');
-  else if(/^98\\d{10}$/.test(phone))phone='+'+phone;
-  return /^\\+[1-9]\\d{7,14}$/.test(phone)?phone:null;
+  else if(/^0?9\d{9}$/.test(phone))phone='+98'+phone.replace(/^0/,'');
+  else if(/^98\d{10}$/.test(phone))phone='+'+phone;
+  return /^\+[1-9]\d{7,14}$/.test(phone)?phone:null;
  };
  form.addEventListener('submit',async e=>{
   e.preventDefault();result.className='result';result.textContent='';
